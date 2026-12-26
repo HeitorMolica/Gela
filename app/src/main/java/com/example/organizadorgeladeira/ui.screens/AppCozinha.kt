@@ -18,6 +18,7 @@ import com.example.organizadorgeladeira.data.model.Compartimento
 import com.example.organizadorgeladeira.data.model.DadosMock
 import com.example.organizadorgeladeira.data.model.EstadoItem
 import com.example.organizadorgeladeira.data.model.ItemCompra
+import com.example.organizadorgeladeira.data.model.ItemEstoque
 import com.example.organizadorgeladeira.ui.theme.CoresApp
 import com.example.organizadorgeladeira.util.Formatadores
 import kotlinx.coroutines.launch
@@ -90,7 +91,7 @@ fun AppCozinha() {
                     itensEstoque.none { it.nome.trim().lowercase() == chave && it.quantidade > 0.0 }
         }
         .map { rec ->
-            com.example.organizadorgeladeira.data.model.ItemEstoque(
+            ItemEstoque(
                 id = rec.id,
                 nome = rec.nome,
                 compartimento = compartimentos.firstOrNull() ?: Compartimento.GELADEIRA,
@@ -101,9 +102,16 @@ fun AppCozinha() {
             )
         }
 
-    val sugestoesZerados = (zeradosNoEstoque + sugestoesDoHistorico).filter { item ->
-        listaCompras.none { it.nome.equals(item.nome, ignoreCase = true) }
-    }
+    var sugestoesDispensadas by remember { mutableStateOf(setOf<String>()) }
+
+    val sugestoesZerados = (zeradosNoEstoque + sugestoesDoHistorico)
+        .filter { item ->
+            val chave = Formatadores.normalizarNome(item.nome)
+            chave !in sugestoesDispensadas &&
+                    listaCompras.none { Formatadores.normalizarNome(it.nome) == chave }
+        }
+        .distinctBy { Formatadores.normalizarNome(it.nome) }
+
 
     fun adicionarOuSomarCompra(nova: ItemCompra) {
         val chaveNova = Formatadores.normalizarNome(nova.nome)
@@ -130,8 +138,11 @@ fun AppCozinha() {
 
     var mostrarConfirmarCompra by remember { mutableStateOf(false) }
 
-
-
+    val ultimosCompartimentosPorNome = remember(recentesDb) {
+        recentesDb
+            .filter { !it.ultimoCompartimentoId.isNullOrBlank() }
+            .associate { Formatadores.normalizarNome(it.nome) to it.ultimoCompartimentoId!! }
+    }
 
     Scaffold(
         bottomBar = {
@@ -235,7 +246,11 @@ fun AppCozinha() {
                             marca = item.marca
                         )
                         scope.launch {
-                            dao.salvarRecente(entradaRecente.toRecenteEntity())
+                            dao.salvarRecente(
+                                entradaRecente.toRecenteEntity().copy(
+                                    ultimoCompartimentoId = item.compartimento.id
+                                )
+                            )
                             dao.removerItemEstoque(item.toEntity(ordem))
                         }
                     },
@@ -301,7 +316,11 @@ fun AppCozinha() {
                                 dao.removerItemEstoque(zerado.toEntity(i))
                             }
                             dao.salvarItemEstoque(novoItem.toEntity(novaOrdem))
-                            dao.salvarRecente(entradaRecente.toRecenteEntity())
+                            dao.salvarRecente(
+                                entradaRecente.toRecenteEntity().copy(
+                                    ultimoCompartimentoId = novoItem.compartimento.id
+                                )
+                            )
                         }
                         compraParaAdicionar = null
                         abaInferior = 0
@@ -318,6 +337,10 @@ fun AppCozinha() {
                 2 -> ComprasScreen(
                     listaCompras = listaCompras,
                     sugestoesZerados = sugestoesZerados,
+                    onDispensarSugestao = { item ->
+                        val chave = Formatadores.normalizarNome(item.nome)
+                        sugestoesDispensadas = sugestoesDispensadas + chave
+                    },
                     onAdicionarCompra = { novaCompra ->
                         adicionarOuSomarCompra(novaCompra)
                         scope.launch {
@@ -352,4 +375,34 @@ fun AppCozinha() {
             }
         }
     }
+    if (mostrarConfirmarCompra) {
+        ConfirmarCompraScreen(
+            itensComprados = listaCompras.filter { it.comprado },
+            compartimentos = compartimentos,
+            ultimosCompartimentosPorNome = ultimosCompartimentosPorNome,
+            onVoltar = { mostrarConfirmarCompra = false },
+            onSalvarTudo = { novosItens, comprasOriginais ->
+                scope.launch {
+                    var ordemAtual = itensEstoque.size
+                    novosItens.forEach { novoItem ->
+                        dao.salvarItemEstoque(novoItem.toEntity(ordemAtual++))
+                    }
+                    comprasOriginais.forEachIndexed { idx, compra ->
+                        val compDestino = novosItens.getOrNull(idx)?.compartimento
+                        dao.salvarRecente(
+                            compra.toRecenteEntity(
+                                ultimoCompartimentoId = compDestino?.id
+                            )
+                        )
+                        dao.removerCompra(compra.toEntity())
+                    }
+                }
+                mostrarConfirmarCompra = false
+                abaInferior = 0
+            }
+        )
+    }
+
+
+
 }

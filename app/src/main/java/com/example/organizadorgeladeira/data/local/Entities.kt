@@ -123,12 +123,17 @@ data class HistoricoRecenteEntity(
     )
 }
 
-fun ItemCompra.toRecenteEntity(timestamp: Long = System.currentTimeMillis()) = HistoricoRecenteEntity(
-    chaveNome = nome.trim().lowercase(),
+fun ItemCompra.toRecenteEntity(
+    timestamp: Long = System.currentTimeMillis(),
+    ultimoCompartimentoId: String? = null
+) = HistoricoRecenteEntity(
+    chaveNome = nome.trim().replace(Regex("\\s+"), " ").lowercase(),
     id = id,
     nome = nome,
     quantidade = quantidade,
     unidadeName = unidade.name,
     marca = marca,
-    timestamp = timestamp
+    timestamp = timestamp,
+    ultimoCompartimentoId = ultimoCompartimentoId
 )
+

@@ -24,6 +24,8 @@ import com.example.organizadorgeladeira.util.Formatadores
 import com.example.organizadorgeladeira.ui.theme.CoresApp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.shape.RoundedCornerShape
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComprasScreen(
@@ -34,6 +36,7 @@ fun ComprasScreen(
     onRemoverCompra: (ItemCompra) -> Unit,
     onAlternarComprado: (ItemCompra) -> Unit,
     onConfirmarCompra: () -> Unit,
+    onDispensarSugestao: (ItemEstoque) -> Unit
 
     ) {
     var nome by remember { mutableStateOf("") }
@@ -100,7 +103,8 @@ fun ComprasScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     sugestoesZerados.forEach { item ->
-                        AssistChip(
+                        InputChip(
+                            selected = false,
                             onClick = {
                                 nome = item.nome
                                 marca = item.marca ?: ""
@@ -113,11 +117,21 @@ fun ComprasScreen(
                             },
                             label = {
                                 Text(if (item.favorito) "★ ${item.nome}" else item.nome)
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Remover sugestão ${item.nome}",
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clickable { onDispensarSugestao(item) }
+                                )
                             }
                         )
                     }
                 }
             }
+
         }
 
 
@@ -213,10 +227,16 @@ fun ComprasScreen(
             Text(
                 text = "Nenhum item na lista.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
             )
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 items(listaOrdenada, key = { it.id }) { item ->
                     Card(
                         modifier = Modifier
@@ -260,18 +280,21 @@ fun ComprasScreen(
                                         tint = CoresApp.VermelhoErro
                                     )
                                 }
-
                             }
                         }
                     }
-
                 }
             }
         }
+
         if (qtdComprados > 0) {
             Button(
                 onClick = onConfirmarCompra,
-                colors = ButtonDefaults.buttonColors(containerColor = CoresApp.AzulPrincipal),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CoresApp.AzulPrincipal,
+                    contentColor = CoresApp.TextoPrincipal
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -279,6 +302,7 @@ fun ComprasScreen(
                 Text("Confirmar compra ($qtdComprados)")
             }
         }
+
 
         if (itemParaExcluir != null) {
             val alvo = itemParaExcluir!!
