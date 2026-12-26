@@ -41,11 +41,21 @@ fun AppCozinha() {
     var abaInferior by remember { mutableIntStateOf(0) }
     var compraParaAdicionar by remember { mutableStateOf<ItemCompra?>(null) }
 
-    val sugestoesRapidas = remember(historicoRecentes) {
-        (historicoRecentes + DadosMock.itensComunsBrasil)
-            .distinctBy { it.nome.trim().lowercase() }
-            .sortedBy { it.nome.trim().lowercase() }
+    val itensRapidos = remember {
+        DadosMock.itensComunsBrasil
+            .distinctBy { Formatadores.normalizarNome(it.nome) }
+            .sortedBy { Formatadores.normalizarNome(it.nome) }
     }
+
+    val recentesOrdenados = remember(historicoRecentes) {
+        val nomesPredeterminados = itensRapidos
+            .map { Formatadores.normalizarNome(it.nome) }
+            .toSet()
+        historicoRecentes
+            .distinctBy { Formatadores.normalizarNome(it.nome) }
+            .sortedBy { Formatadores.normalizarNome(it.nome) }
+    }
+
 
     val favoritosUnicos = remember(itensEstoque) {
         itensEstoque
@@ -269,7 +279,8 @@ fun AppCozinha() {
                 )
                 1 -> AdicionarScreen(
                     compartimentos = compartimentos,
-                    sugestoesRapidas = sugestoesRapidas,
+                    sugestoesRapidas = itensRapidos,
+                    itensRecentes = recentesOrdenados,
                     itemPreenchido = compraParaAdicionar,
                     favoritos = favoritosUnicos,
                     onSalvarItem = { novoItem ->

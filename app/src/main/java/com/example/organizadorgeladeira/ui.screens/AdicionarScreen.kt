@@ -30,6 +30,7 @@ import com.example.organizadorgeladeira.util.Formatadores
 fun AdicionarScreen(
     compartimentos: List<Compartimento>,
     sugestoesRapidas: List<ItemCompra>,
+    itensRecentes: List<ItemCompra>,
     itemPreenchido: ItemCompra? = null,
     onSalvarItem: (ItemEstoque) -> Unit,
     onBuscarPorCodigoBarras: (String) -> ItemEstoque? = { null },
@@ -52,6 +53,7 @@ fun AdicionarScreen(
     var mostrarAvancado by remember { mutableStateOf(false) }
     var mostrarScanner by remember { mutableStateOf(false) }
     var mostrarSugestoes by remember { mutableStateOf(false) }
+    var mostrarRecentes by remember { mutableStateOf(false) }
     var mostrarFavoritos by remember { mutableStateOf(false) }
     var menuCompartimento by remember { mutableStateOf(false) }
     var menuUnidade by remember { mutableStateOf(false) }
@@ -422,6 +424,86 @@ fun AdicionarScreen(
                 },
                 onFechar = { mostrarScanner = false }
             )
+        }
+
+        if (itensRecentes.isNotEmpty()) {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            Text(
+                text = if (mostrarRecentes) "Adicionados recentemente (${itensRecentes.size}) ▲"
+                else "Adicionados recentemente (${itensRecentes.size}) ▼",
+                style = MaterialTheme.typography.titleSmall,
+                color = CoresApp.AzulTitulo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { mostrarRecentes = !mostrarRecentes }
+                    .padding(vertical = 4.dp)
+            )
+
+            if (mostrarRecentes) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    itensRecentes.forEach { rec ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = CoresApp.CardFundo)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = rec.nome,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = CoresApp.TextoPrincipal
+                                    )
+                                    Text(
+                                        text = Formatadores.formatarQuantidade(rec.quantidade, rec.unidade),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CoresApp.TextoSecundario
+                                    )
+                                }
+                                Row {
+                                    IconButton(
+                                        onClick = {
+                                            nome = rec.nome
+                                            marca = rec.marca ?: ""
+                                            unidade = rec.unidade
+                                            quantidadeTexto = if (rec.unidade.ehFracionada) {
+                                                rec.quantidade.toString()
+                                            } else {
+                                                rec.quantidade.toLong().toString()
+                                            }
+                                            if (!rec.marca.isNullOrBlank()) {
+                                                mostrarAvancado = true
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = "Preencher recente",
+                                            tint = CoresApp.AzulTitulo
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onAdicionarNaListaCompras(rec) }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ShoppingCart,
+                                            contentDescription = "Enviar recente para compras",
+                                            tint = CoresApp.TextoSecundario
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
