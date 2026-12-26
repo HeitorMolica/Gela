@@ -48,6 +48,12 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun salvarRecente(recente: HistoricoRecenteEntity)
 
+    @Query("DELETE FROM historico_recentes WHERE chaveNome = :chaveNome")
+    suspend fun removerRecentePorChave(chaveNome: String)
+
+    @Query("DELETE FROM historico_recentes WHERE id = :id")
+    suspend fun removerRecentePorId(id: Long)
+
     @Query("SELECT * FROM itens_estoque")
     suspend fun listarEstoqueUmaVez(): List<ItemEstoqueEntity>
 

@@ -24,6 +24,7 @@ import com.example.organizadorgeladeira.data.model.ItemEstoque
 import com.example.organizadorgeladeira.data.model.UnidadeMedida
 import com.example.organizadorgeladeira.ui.theme.CoresApp
 import com.example.organizadorgeladeira.util.Formatadores
+import androidx.compose.material.icons.filled.Close
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,8 +36,9 @@ fun AdicionarScreen(
     onSalvarItem: (ItemEstoque) -> Unit,
     onBuscarPorCodigoBarras: (String) -> ItemEstoque? = { null },
     favoritos: List<ItemCompra>,
-    onAdicionarNaListaCompras: (ItemCompra) -> Unit
-) {
+    onAdicionarNaListaCompras: (ItemCompra) -> Unit,
+    onRemoverRecente: (ItemCompra) -> Unit = {}
+    ) {
     var nome by remember { mutableStateOf("") }
     var marca by remember { mutableStateOf("") }
     var codigoBarras by remember { mutableStateOf("") }
@@ -494,6 +496,15 @@ fun AdicionarScreen(
                                     )
                                 }
                                 Row {
+                                    IconButton(
+                                        onClick = { onRemoverRecente(rec) }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Remover recente",
+                                            tint = CoresApp.TextoSecundario
+                                        )
+                                    }
                                     IconButton(
                                         onClick = {
                                             nome = rec.nome

@@ -329,8 +329,16 @@ fun AppCozinha() {
                     onAdicionarNaListaCompras = { item ->
                         adicionarOuSomarCompra(item.copy(id = System.currentTimeMillis()))
                     },
+
+                    onRemoverRecente = { rec ->
+                        scope.launch {
+                            dao.removerRecentePorId(rec.id)
+                        }
+                    },
+
+
                     onBuscarPorCodigoBarras = { codigo ->
-                        itensEstoque.firstOrNull { it.codigoBarras == codigo }
+                        itensEstoque.lastOrNull { it.codigoBarras == codigo }
                     }
 
                     )
