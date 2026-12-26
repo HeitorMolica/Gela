@@ -19,8 +19,9 @@ enum class UnidadeMedida(
     LITRO("L", "Litro (L)", CategoriaUnidade.VOLUME, 1000.0),
     ML("mL", "Mililitro (mL)", CategoriaUnidade.VOLUME, 1.0),
     COLHER_SOPA("cs", "Colher de sopa (15 mL)", CategoriaUnidade.VOLUME, 15.0),
-    XICARA("xíc", "Xícara (240 mL)", CategoriaUnidade.VOLUME, 240.0);
+    XICARA("xíc", "Xícara (240 mL)", CategoriaUnidade.VOLUME, 240.0),
 
+    CAIXA("cx", "Caixa", CategoriaUnidade.DISCRETA, 1.0);
     val ehFracionada: Boolean
         get() = categoria != CategoriaUnidade.DISCRETA
 

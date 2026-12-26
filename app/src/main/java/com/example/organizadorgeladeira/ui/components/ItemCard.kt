@@ -370,6 +370,7 @@ fun ItemCard(
             UnidadeMedida.GRAMA, UnidadeMedida.ML -> listOf(10.0, 50.0, 100.0)
             UnidadeMedida.COLHER_SOPA, UnidadeMedida.XICARA -> listOf(1.0, 2.0, 4.0)
             UnidadeMedida.UNIDADE, UnidadeMedida.PACOTE -> listOf(1.0, 5.0, 10.0)
+            UnidadeMedida.UNIDADE, UnidadeMedida.CAIXA -> listOf(1.0, 5.0, 10.0)
         }
 
         ModalBottomSheet(onDismissRequest = { mostrarMenuQtd = false }) {

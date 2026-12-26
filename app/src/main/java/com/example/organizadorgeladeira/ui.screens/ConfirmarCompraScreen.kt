@@ -27,6 +27,8 @@ import com.example.organizadorgeladeira.ui.theme.CoresApp
 import com.example.organizadorgeladeira.ui.theme.JetBrainsMonoFont
 import com.example.organizadorgeladeira.util.Formatadores
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.Close
+
 
 private data class ItemEntradaCompra(
     val compraOriginal: ItemCompra,
@@ -147,6 +149,7 @@ fun ConfirmarCompraScreen(
             itemsIndexed(entradas, key = { _, e -> e.compraOriginal.id }) { index, entrada ->
                 var menuComp by remember { mutableStateOf(false) }
                 var menuEstado by remember { mutableStateOf(false) }
+                var menuUnidade by remember { mutableStateOf(false) }
 
                 val passo = if (entrada.unidade == UnidadeMedida.GRAMA || entrada.unidade == UnidadeMedida.ML) {
                     50.0
@@ -185,19 +188,31 @@ fun ConfirmarCompraScreen(
                                     )
                                 }
                             }
-
-                            IconButton(
-                                onClick = {
-                                    entradas = entradas.toMutableList().also {
-                                        it[index] = entrada.copy(expandido = !entrada.expandido)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        entradas = entradas.filterIndexed { i, _ -> i != index }
                                     }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Remover item",
+                                        tint = CoresApp.VermelhoErro
+                                    )
                                 }
-                            ) {
-                                Icon(
-                                    imageVector = if (entrada.expandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                    contentDescription = if (entrada.expandido) "Ocultar detalhes" else "Editar detalhes",
-                                    tint = CoresApp.AzulTitulo
-                                )
+                                IconButton(
+                                    onClick = {
+                                        entradas = entradas.toMutableList().also {
+                                            it[index] = entrada.copy(expandido = !entrada.expandido)
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (entrada.expandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = if (entrada.expandido) "Ocultar detalhes" else "Editar detalhes",
+                                        tint = CoresApp.AzulTitulo
+                                    )
+                                }
                             }
                         }
 
@@ -292,6 +307,55 @@ fun ConfirmarCompraScreen(
                         // Detalhes opcionais (Validade, Marca, Estado, Favorito, Reserva)
                         if (entrada.expandido) {
                             HorizontalDivider(color = CoresApp.BordaSutil)
+
+                            ExposedDropdownMenuBox(
+                                expanded = menuUnidade,
+                                onExpandedChange = { menuUnidade = !menuUnidade },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedTextField(
+                                    value = entrada.unidade.label,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Unidade") },
+                                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = menuUnidade,
+                                    onDismissRequest = { menuUnidade = false }
+                                ) {
+                                    UnidadeMedida.entries.forEach { op ->
+                                        DropdownMenuItem(
+                                            text = { Text(op.label) },
+                                            onClick = {
+                                                val novaQtd = Formatadores.normalizarQuantidade(
+                                                    entrada.quantidade,
+                                                    op
+                                                )
+                                                entradas = entradas.toMutableList().also {
+                                                    it[index] = entrada.copy(
+                                                        unidade = op,
+                                                        quantidade = novaQtd
+                                                    )
+                                                }
+                                                menuUnidade = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = entrada.nome,
+                                onValueChange = { novo ->
+                                    entradas = entradas.toMutableList().also {
+                                        it[index] = entrada.copy(nome = novo)
+                                    }
+                                },
+                                label = { Text("Nome do produto") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
 
                             OutlinedTextField(
                                 value = entrada.marca,

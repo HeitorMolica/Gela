@@ -70,6 +70,9 @@ dependencies {
 
     // ML Kit - Código de barras (modelo offline embutido)
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // ML Kit Text Recognition (Leitura de Recibo / Nota Fiscal)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
 
 
 }

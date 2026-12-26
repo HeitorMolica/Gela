@@ -137,12 +137,31 @@ fun AppCozinha() {
     }
 
     var mostrarConfirmarCompra by remember { mutableStateOf(false) }
+    var itensReciboPendentes by remember { mutableStateOf<List<ItemCompra>?>(null) }
+
 
     val ultimosCompartimentosPorNome = remember(recentesDb) {
         recentesDb
             .filter { !it.ultimoCompartimentoId.isNullOrBlank() }
             .associate { Formatadores.normalizarNome(it.nome) to it.ultimoCompartimentoId!! }
     }
+
+    fun encontrarLoteIgual(lista: List<ItemEstoque>, novo: ItemEstoque): ItemEstoque? {
+        val nomeNovo = Formatadores.normalizarNome(novo.nome)
+        val marcaNova = novo.marca?.trim()?.lowercase().orEmpty()
+        return lista.firstOrNull { existente ->
+            existente.quantidade > 0.0 &&
+                    Formatadores.normalizarNome(existente.nome) == nomeNovo &&
+                    existente.marca?.trim()?.lowercase().orEmpty() == marcaNova &&
+                    existente.compartimento.id == novo.compartimento.id &&
+                    existente.estado == novo.estado &&
+                    existente.unidade == novo.unidade &&
+                    existente.dataValidade == novo.dataValidade &&
+                    existente.reservado == novo.reservado &&
+                    existente.codigoBarras == novo.codigoBarras
+        }
+    }
+
 
     Scaffold(
         bottomBar = {
@@ -315,7 +334,24 @@ fun AppCozinha() {
                             zeradosMesmoNome.forEachIndexed { i, zerado ->
                                 dao.removerItemEstoque(zerado.toEntity(i))
                             }
-                            dao.salvarItemEstoque(novoItem.toEntity(novaOrdem))
+                            val loteIgual = encontrarLoteIgual(itensEstoque, novoItem)
+                            if (loteIgual != null) {
+                                val ordemLote = itensEstoque.indexOfFirst { it.id == loteIgual.id }.coerceAtLeast(0)
+                                val qtdSomada = Formatadores.normalizarQuantidade(
+                                    loteIgual.quantidade + novoItem.quantidade,
+                                    loteIgual.unidade
+                                )
+                                dao.salvarItemEstoque(
+                                    loteIgual.copy(
+                                        quantidade = qtdSomada,
+                                        ultimaQuantidadeCompra = novoItem.quantidade,
+                                        favorito = loteIgual.favorito || novoItem.favorito
+                                    ).toEntity(ordemLote)
+                                )
+                            } else {
+                                dao.salvarItemEstoque(novoItem.toEntity(novaOrdem))
+                            }
+
                             dao.salvarRecente(
                                 entradaRecente.toRecenteEntity().copy(
                                     ultimoCompartimentoId = novoItem.compartimento.id
@@ -363,6 +399,10 @@ fun AppCozinha() {
                                 }
                         }
                     },
+                    onReciboLido = { itens ->
+                        itensReciboPendentes = itens
+                        mostrarConfirmarCompra = true
+                    },
 
                     onEditarCompra = { editada ->
                         scope.launch { dao.salvarCompra(editada.toEntity()) }
@@ -384,17 +424,42 @@ fun AppCozinha() {
         }
     }
     if (mostrarConfirmarCompra) {
+        val veioDoRecibo = itensReciboPendentes != null
+        val itensParaConfirmar = itensReciboPendentes ?: listaCompras.filter { it.comprado }
+
         ConfirmarCompraScreen(
-            itensComprados = listaCompras.filter { it.comprado },
+            itensComprados = itensParaConfirmar,
             compartimentos = compartimentos,
             ultimosCompartimentosPorNome = ultimosCompartimentosPorNome,
-            onVoltar = { mostrarConfirmarCompra = false },
+            onVoltar = {
+                mostrarConfirmarCompra = false
+                itensReciboPendentes = null
+            },
             onSalvarTudo = { novosItens, comprasOriginais ->
                 scope.launch {
                     var ordemAtual = itensEstoque.size
+                    val estoqueAtual = itensEstoque.toMutableList()
                     novosItens.forEach { novoItem ->
-                        dao.salvarItemEstoque(novoItem.toEntity(ordemAtual++))
+                        val loteIgual = encontrarLoteIgual(estoqueAtual, novoItem)
+                        if (loteIgual != null) {
+                            val idxLote = estoqueAtual.indexOfFirst { it.id == loteIgual.id }
+                            val qtdSomada = Formatadores.normalizarQuantidade(
+                                loteIgual.quantidade + novoItem.quantidade,
+                                loteIgual.unidade
+                            )
+                            val atualizado = loteIgual.copy(
+                                quantidade = qtdSomada,
+                                ultimaQuantidadeCompra = novoItem.quantidade,
+                                favorito = loteIgual.favorito || novoItem.favorito
+                            )
+                            estoqueAtual[idxLote] = atualizado
+                            dao.salvarItemEstoque(atualizado.toEntity(idxLote))
+                        } else {
+                            estoqueAtual.add(novoItem)
+                            dao.salvarItemEstoque(novoItem.toEntity(estoqueAtual.lastIndex))
+                        }
                     }
+
                     comprasOriginais.forEachIndexed { idx, compra ->
                         val compDestino = novosItens.getOrNull(idx)?.compartimento
                         dao.salvarRecente(
@@ -402,14 +467,18 @@ fun AppCozinha() {
                                 ultimoCompartimentoId = compDestino?.id
                             )
                         )
-                        dao.removerCompra(compra.toEntity())
+                        if (!veioDoRecibo) {
+                            dao.removerCompra(compra.toEntity())
+                        }
                     }
                 }
                 mostrarConfirmarCompra = false
+                itensReciboPendentes = null
                 abaInferior = 0
             }
         )
     }
+
 
 
 

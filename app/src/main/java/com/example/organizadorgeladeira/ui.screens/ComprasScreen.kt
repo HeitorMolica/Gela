@@ -26,6 +26,10 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.DocumentScanner
+import com.example.organizadorgeladeira.ui.components.LeitorReciboDialog
+import com.example.organizadorgeladeira.util.ParserRecibo
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComprasScreen(
@@ -36,9 +40,10 @@ fun ComprasScreen(
     onRemoverCompra: (ItemCompra) -> Unit,
     onAlternarComprado: (ItemCompra) -> Unit,
     onConfirmarCompra: () -> Unit,
-    onDispensarSugestao: (ItemEstoque) -> Unit
+    onDispensarSugestao: (ItemEstoque) -> Unit,
+    onReciboLido: (List<ItemCompra>) -> Unit = {}
 
-    ) {
+) {
     var nome by remember { mutableStateOf("") }
     var marca by remember { mutableStateOf("") }
     var qtdTexto by remember { mutableStateOf("1") }
@@ -47,6 +52,8 @@ fun ComprasScreen(
     var itemParaExcluir by remember { mutableStateOf<ItemCompra?>(null) }
     var itemEditando by remember { mutableStateOf<ItemCompra?>(null) }
     var mostrarSugestoes by remember { mutableStateOf(false) }
+    var mostrarLeitorRecibo by remember { mutableStateOf(false) }
+
 
     val context = LocalContext.current
     val listaOrdenada = remember(listaCompras) {
@@ -67,20 +74,30 @@ fun ComprasScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(text = "Lista de Compras", style = MaterialTheme.typography.headlineSmall)
-            if (listaCompras.isNotEmpty()) {
-                IconButton(
-                    onClick = {
-                        val texto = Exportador.formatarListaComprasTexto(listaCompras)
-                        Exportador.compartilharTexto(context, "Lista de Compras", texto)
-                    }
-                ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { mostrarLeitorRecibo = true }) {
                     Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Compartilhar lista",
-                        tint = MaterialTheme.colorScheme.secondary
+                        imageVector = Icons.Default.DocumentScanner,
+                        contentDescription = "Ler recibo",
+                        tint = CoresApp.AzulTitulo
                     )
                 }
+                if (listaCompras.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            val texto = Exportador.formatarListaComprasTexto(listaCompras)
+                            Exportador.compartilharTexto(context, "Lista de Compras", texto)
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Compartilhar lista",
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
             }
+
         }
 
 
@@ -336,6 +353,18 @@ fun ComprasScreen(
                         Text("Cancelar", color = CoresApp.AzulTitulo)
                     }
                 }
+            )
+        }
+        if (mostrarLeitorRecibo) {
+            LeitorReciboDialog(
+                onTextoLido = { textoBruto ->
+                    mostrarLeitorRecibo = false
+                    val itensExtraidos = ParserRecibo.extrairItens(textoBruto)
+                    if (itensExtraidos.isNotEmpty()) {
+                        onReciboLido(itensExtraidos)
+                    }
+                },
+                onFechar = { mostrarLeitorRecibo = false }
             )
         }
 
