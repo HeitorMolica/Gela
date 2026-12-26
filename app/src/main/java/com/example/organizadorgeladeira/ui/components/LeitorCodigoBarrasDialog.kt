@@ -1,3 +1,4 @@
+@file:OptIn(androidx.camera.core.ExperimentalGetImage::class)
 package com.example.organizadorgeladeira.ui.components
 
 import android.Manifest
@@ -26,7 +27,8 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
-@OptIn(ExperimentalGetImage::class)
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+
 @Composable
 fun LeitorCodigoBarrasDialog(
     onCodigoLido: (String) -> Unit,
@@ -57,6 +59,13 @@ fun LeitorCodigoBarrasDialog(
     }
 
     var jaLeu by remember { mutableStateOf(false) }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    DisposableEffect(Unit) {
+        onDispose {
+            executor.shutdown()
+        }
+    }
+
 
     AlertDialog(
         onDismissRequest = onFechar,
@@ -93,7 +102,6 @@ fun LeitorCodigoBarrasDialog(
                         factory = { ctx ->
                             val previewView = PreviewView(ctx)
                             val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                            val executor = Executors.newSingleThreadExecutor()
                             val scanner = BarcodeScanning.getClient()
 
                             cameraProviderFuture.addListener({

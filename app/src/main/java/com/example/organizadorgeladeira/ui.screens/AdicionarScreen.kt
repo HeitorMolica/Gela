@@ -52,6 +52,7 @@ fun AdicionarScreen(
     var motivoReserva by remember { mutableStateOf("") }
     var mostrarAvancado by remember { mutableStateOf(false) }
     var mostrarScanner by remember { mutableStateOf(false) }
+    var avisoCodigoNovo by remember { mutableStateOf(false) }
     var mostrarSugestoes by remember { mutableStateOf(false) }
     var mostrarRecentes by remember { mutableStateOf(false) }
     var mostrarFavoritos by remember { mutableStateOf(false) }
@@ -93,8 +94,27 @@ fun AdicionarScreen(
             onValueChange = { nome = it },
             label = { Text("Nome do produto") },
             singleLine = true,
+            trailingIcon = {
+                IconButton(onClick = { mostrarScanner = true }) {
+                    Icon(
+                        imageVector = Icons.Default.QrCodeScanner,
+                        contentDescription = "Escanear código de barras",
+                        tint = CoresApp.AzulTitulo
+                    )
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         )
+
+        if (avisoCodigoNovo && codigoBarras.isNotBlank()) {
+            Text(
+                text = "Código $codigoBarras ainda não cadastrado. Preencha o nome uma vez para vinculá-lo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = CoresApp.AzulTitulo
+            )
+        }
+
+
 
         if (nomePreenchido) {
             Row(
@@ -314,6 +334,7 @@ fun AdicionarScreen(
                         marca = ""
                         validadeTexto = ""
                         codigoBarras = ""
+                        avisoCodigoNovo = false
                         quantidadeTexto = "1"
                         estado = EstadoItem.FECHADO
                         favorito = false
@@ -412,19 +433,24 @@ fun AdicionarScreen(
                 onCodigoLido = { codigo ->
                     codigoBarras = codigo
                     mostrarScanner = false
-                    mostrarAvancado = true
 
                     val encontrado = onBuscarPorCodigoBarras(codigo)
                     if (encontrado != null) {
                         nome = encontrado.nome
                         marca = encontrado.marca ?: ""
                         unidade = encontrado.unidade
+                        compartimento = encontrado.compartimento
                         favorito = encontrado.favorito
+                        avisoCodigoNovo = false
+                    } else {
+                        avisoCodigoNovo = true
+                        mostrarAvancado = true
                     }
                 },
                 onFechar = { mostrarScanner = false }
             )
         }
+
 
         if (itensRecentes.isNotEmpty()) {
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
