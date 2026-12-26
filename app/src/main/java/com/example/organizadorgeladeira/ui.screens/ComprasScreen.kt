@@ -15,14 +15,15 @@ import androidx.compose.runtime.*
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.organizadorgeladeira.data.model.ItemCompra
 import com.example.organizadorgeladeira.data.model.ItemEstoque
 import com.example.organizadorgeladeira.data.model.UnidadeMedida
 import com.example.organizadorgeladeira.util.Formatadores
-
+import com.example.organizadorgeladeira.ui.theme.CoresApp
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComprasScreen(
@@ -31,18 +32,25 @@ fun ComprasScreen(
     onAdicionarCompra: (ItemCompra) -> Unit,
     onEditarCompra: (ItemCompra) -> Unit,
     onRemoverCompra: (ItemCompra) -> Unit,
-    onEnviarParaAdicionar: (ItemCompra) -> Unit
-) {
+    onAlternarComprado: (ItemCompra) -> Unit,
+    onConfirmarCompra: () -> Unit,
+
+    ) {
     var nome by remember { mutableStateOf("") }
     var marca by remember { mutableStateOf("") }
     var qtdTexto by remember { mutableStateOf("1") }
     var unidade by remember { mutableStateOf(UnidadeMedida.UNIDADE) }
     var menuUnidade by remember { mutableStateOf(false) }
-
+    var itemParaExcluir by remember { mutableStateOf<ItemCompra?>(null) }
     var itemEditando by remember { mutableStateOf<ItemCompra?>(null) }
     var mostrarSugestoes by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val listaOrdenada = remember(listaCompras) {
+        listaCompras.sortedBy { it.comprado }
+    }
+    val qtdComprados = listaCompras.count { it.comprado }
+
 
     Column(
         modifier = Modifier
@@ -209,8 +217,15 @@ fun ComprasScreen(
             )
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(listaCompras, key = { it.id }) { compra ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                items(listaOrdenada, key = { it.id }) { item ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { itemEditando = item },
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (item.comprado) CoresApp.SucessoFundo else CoresApp.CardFundo
+                        )
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -220,36 +235,86 @@ fun ComprasScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = compra.nome,
+                                    text = item.nome,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    color = if (item.comprado) CoresApp.SucessoTexto else CoresApp.TextoPrincipal
                                 )
-                                val detalhes = buildList {
-                                    add(Formatadores.formatarQuantidade(compra.quantidade, compra.unidade))
-                                    if (!compra.marca.isNullOrBlank()) add("Marca: ${compra.marca}")
-                                }.joinToString(" • ")
                                 Text(
-                                    text = detalhes,
+                                    text = Formatadores.formatarQuantidade(item.quantidade, item.unidade),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (item.comprado) CoresApp.SucessoTexto.copy(alpha = 0.8f) else CoresApp.TextoSecundario
                                 )
                             }
-                            Row {
-                                TextButton(onClick = { onEnviarParaAdicionar(compra) }) {
-                                    Text("Adicionar")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { onAlternarComprado(item) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = if (item.comprado) "Desmarcar comprado" else "Marcar como comprado",
+                                        tint = if (item.comprado) CoresApp.SucessoTexto else CoresApp.TextoSecundario
+                                    )
                                 }
-                                TextButton(onClick = { itemEditando = compra }) {
-                                    Text("Editar")
+                                IconButton(onClick = { itemParaExcluir = item }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Remover",
+                                        tint = CoresApp.VermelhoErro
+                                    )
                                 }
-                                TextButton(onClick = { onRemoverCompra(compra) }) {
-                                    Text("Remover")
-                                }
+
                             }
                         }
                     }
+
                 }
             }
         }
+        if (qtdComprados > 0) {
+            Button(
+                onClick = onConfirmarCompra,
+                colors = ButtonDefaults.buttonColors(containerColor = CoresApp.AzulPrincipal),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
+                Text("Confirmar compra ($qtdComprados)")
+            }
+        }
+
+        if (itemParaExcluir != null) {
+            val alvo = itemParaExcluir!!
+            AlertDialog(
+                onDismissRequest = { itemParaExcluir = null },
+                containerColor = CoresApp.CardFundo,
+                title = {
+                    Text(
+                        text = "Remover da lista?",
+                        color = CoresApp.TextoPrincipal
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Tem certeza que deseja remover \"${alvo.nome}\" da lista de compras?",
+                        color = CoresApp.TextoSecundario
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            onRemoverCompra(alvo)
+                            itemParaExcluir = null
+                        }
+                    ) {
+                        Text("Remover", color = CoresApp.VermelhoErro)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { itemParaExcluir = null }) {
+                        Text("Cancelar", color = CoresApp.AzulTitulo)
+                    }
+                }
+            )
+        }
+
     }
 
     itemEditando?.let { original ->

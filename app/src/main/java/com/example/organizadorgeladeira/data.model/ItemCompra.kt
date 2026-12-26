@@ -5,5 +5,7 @@ data class ItemCompra(
     val nome: String,
     val quantidade: Double,
     val unidade: UnidadeMedida,
-    val marca: String? = null
+    val marca: String? = null,
+    val comprado: Boolean = false
 )
+

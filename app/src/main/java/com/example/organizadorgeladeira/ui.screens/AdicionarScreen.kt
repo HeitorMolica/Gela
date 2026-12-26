@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.filled.QrCodeScanner
+import com.example.organizadorgeladeira.ui.components.LeitorCodigoBarrasDialog
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.organizadorgeladeira.data.model.Compartimento
@@ -30,11 +32,13 @@ fun AdicionarScreen(
     sugestoesRapidas: List<ItemCompra>,
     itemPreenchido: ItemCompra? = null,
     onSalvarItem: (ItemEstoque) -> Unit,
+    onBuscarPorCodigoBarras: (String) -> ItemEstoque? = { null },
     favoritos: List<ItemCompra>,
     onAdicionarNaListaCompras: (ItemCompra) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
     var marca by remember { mutableStateOf("") }
+    var codigoBarras by remember { mutableStateOf("") }
     var validadeTexto by remember { mutableStateOf("") }
     var quantidadeTexto by remember { mutableStateOf("1") }
     var compartimento by remember(compartimentos) {
@@ -46,8 +50,9 @@ fun AdicionarScreen(
     var reservado by remember { mutableStateOf(false) }
     var motivoReserva by remember { mutableStateOf("") }
     var mostrarAvancado by remember { mutableStateOf(false) }
+    var mostrarScanner by remember { mutableStateOf(false) }
     var mostrarSugestoes by remember { mutableStateOf(false) }
-    var mostrarFavoritos by remember { mutableStateOf(true) }
+    var mostrarFavoritos by remember { mutableStateOf(false) }
     var menuCompartimento by remember { mutableStateOf(false) }
     var menuUnidade by remember { mutableStateOf(false) }
     var menuEstado by remember { mutableStateOf(false) }
@@ -230,6 +235,24 @@ fun AdicionarScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                OutlinedTextField(
+                    value = codigoBarras,
+                    onValueChange = { codigoBarras = it },
+                    label = { Text("Código de barras (opcional)") },
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { mostrarScanner = true }) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Escanear código de barras",
+                                tint = CoresApp.AzulTitulo
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
             }
 
             Row(
@@ -272,6 +295,7 @@ fun AdicionarScreen(
                                 id = System.currentTimeMillis(),
                                 nome = nome.trim(),
                                 marca = marca.trim().ifEmpty { null },
+                                codigoBarras = codigoBarras.trim().ifEmpty { null },
                                 dataValidade = Formatadores.parseDataFlexivel(validadeTexto),
                                 dataCongelado = dataCongelado,
                                 estado = estado,
@@ -287,6 +311,7 @@ fun AdicionarScreen(
                         nome = ""
                         marca = ""
                         validadeTexto = ""
+                        codigoBarras = ""
                         quantidadeTexto = "1"
                         estado = EstadoItem.FECHADO
                         favorito = false
@@ -377,6 +402,26 @@ fun AdicionarScreen(
                     }
                 }
             }
+
+        }
+
+        if (mostrarScanner) {
+            LeitorCodigoBarrasDialog(
+                onCodigoLido = { codigo ->
+                    codigoBarras = codigo
+                    mostrarScanner = false
+                    mostrarAvancado = true
+
+                    val encontrado = onBuscarPorCodigoBarras(codigo)
+                    if (encontrado != null) {
+                        nome = encontrado.nome
+                        marca = encontrado.marca ?: ""
+                        unidade = encontrado.unidade
+                        favorito = encontrado.favorito
+                    }
+                },
+                onFechar = { mostrarScanner = false }
+            )
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

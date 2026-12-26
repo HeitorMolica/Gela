@@ -96,8 +96,9 @@ fun AppCozinha() {
     }
 
     fun adicionarOuSomarCompra(nova: ItemCompra) {
+        val chaveNova = Formatadores.normalizarNome(nova.nome)
         val existente = listaCompras.find {
-            it.nome.trim().equals(nova.nome.trim(), ignoreCase = true) &&
+            Formatadores.normalizarNome(it.nome) == chaveNova &&
                     it.unidade.categoria == nova.unidade.categoria
         }
         val resultado = if (existente != null) {
@@ -108,13 +109,18 @@ fun AppCozinha() {
             )
             existente.copy(
                 quantidade = total,
-                marca = existente.marca ?: nova.marca
+                marca = existente.marca ?: nova.marca,
+                comprado = existente.comprado
             )
         } else {
-            nova
+            nova.copy(nome = nova.nome.trim().replace(Regex("\\s+"), " "))
         }
         scope.launch { dao.salvarCompra(resultado.toEntity()) }
     }
+
+    var mostrarConfirmarCompra by remember { mutableStateOf(false) }
+
+
 
 
     Scaffold(
@@ -292,9 +298,12 @@ fun AppCozinha() {
 
                     onAdicionarNaListaCompras = { item ->
                         adicionarOuSomarCompra(item.copy(id = System.currentTimeMillis()))
+                    },
+                    onBuscarPorCodigoBarras = { codigo ->
+                        itensEstoque.firstOrNull { it.codigoBarras == codigo }
                     }
 
-                )
+                    )
                 2 -> ComprasScreen(
                     listaCompras = listaCompras,
                     sugestoesZerados = sugestoesZerados,
@@ -319,12 +328,16 @@ fun AppCozinha() {
                     onRemoverCompra = { item ->
                         scope.launch { dao.removerCompra(item.toEntity()) }
                     },
-                    onEnviarParaAdicionar = { compra ->
-                        compraParaAdicionar = compra
-                        scope.launch { dao.removerCompra(compra.toEntity()) }
-                        abaInferior = 1
+                    onAlternarComprado = { item ->
+                        scope.launch {
+                            dao.salvarCompra(item.copy(comprado = !item.comprado).toEntity())
+                        }
+                    },
+                    onConfirmarCompra = {
+                        mostrarConfirmarCompra = true
                     }
-                )
+
+                    )
             }
         }
     }

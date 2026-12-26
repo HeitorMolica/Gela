@@ -119,5 +119,9 @@ object Formatadores {
         return (dataValidade - agora) / umDiaMs
     }
 
+    fun normalizarNome(nome: String): String {
+        return nome.trim().replace(Regex("\\s+"), " ").lowercase()
+    }
+
 
 }

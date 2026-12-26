@@ -35,7 +35,7 @@ data class ItemEstoqueEntity(
     val marca: String?,
     val favorito: Boolean,
     val ultimaQuantidadeCompra: Double,
-    val ordem: Int
+    val ordem: Int,
 ) {
     fun toModel() = ItemEstoque(
         id = id,
@@ -80,14 +80,16 @@ data class ItemCompraEntity(
     val nome: String,
     val quantidade: Double,
     val unidadeName: String,
-    val marca: String?
+    val marca: String?,
+    val comprado: Boolean = false
 ) {
     fun toModel() = ItemCompra(
         id = id,
         nome = nome,
         quantidade = quantidade,
         unidade = UnidadeMedida.valueOf(unidadeName),
-        marca = marca
+        marca = marca,
+        comprado = comprado
     )
 }
 
@@ -96,8 +98,10 @@ fun ItemCompra.toEntity() = ItemCompraEntity(
     nome = nome,
     quantidade = quantidade,
     unidadeName = unidade.name,
-    marca = marca
+    marca = marca,
+    comprado = comprado
 )
+
 
 @Entity(tableName = "historico_recentes")
 data class HistoricoRecenteEntity(
@@ -107,7 +111,8 @@ data class HistoricoRecenteEntity(
     val quantidade: Double,
     val unidadeName: String,
     val marca: String?,
-    val timestamp: Long
+    val timestamp: Long,
+    val ultimoCompartimentoId: String? = null
 ) {
     fun toModel() = ItemCompra(
         id = id,
