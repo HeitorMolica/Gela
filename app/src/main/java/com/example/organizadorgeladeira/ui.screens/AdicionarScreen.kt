@@ -47,6 +47,8 @@ fun AdicionarScreen(
     var compartimento by remember(compartimentos) {
         mutableStateOf(compartimentos.firstOrNull() ?: Compartimento.GELADEIRA)
     }
+    var dataCongeladoTexto by remember { mutableStateOf("") }
+
     var unidade by remember { mutableStateOf(UnidadeMedida.UNIDADE) }
     var estado by remember { mutableStateOf(EstadoItem.FECHADO) }
     var favorito by remember { mutableStateOf(false) }
@@ -276,6 +278,35 @@ fun AdicionarScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "Congelado?", style = MaterialTheme.typography.bodyLarge)
+                    Switch(
+                        checked = estado == EstadoItem.CONGELADO,
+                        onCheckedChange = { marcado ->
+                            estado = if (marcado) EstadoItem.CONGELADO else EstadoItem.FECHADO
+                            if (!marcado) dataCongeladoTexto = ""
+                        }
+                    )
+                }
+
+                if (estado == EstadoItem.CONGELADO) {
+                    OutlinedTextField(
+                        value = dataCongeladoTexto,
+                        onValueChange = { novo ->
+                            dataCongeladoTexto = novo.filter { it.isDigit() }.take(8)
+                        },
+                        label = { Text("Data de congelamento dd/mm/aaaa (opcional)") },
+                        visualTransformation = Formatadores.mascaraDataVisual,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
 
             }
 

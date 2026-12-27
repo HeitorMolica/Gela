@@ -28,7 +28,7 @@ import com.example.organizadorgeladeira.ui.theme.JetBrainsMonoFont
 import com.example.organizadorgeladeira.util.Formatadores
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.Close
-
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 private data class ItemEntradaCompra(
     val compraOriginal: ItemCompra,
@@ -55,6 +55,7 @@ fun ConfirmarCompraScreen(
     onSalvarTudo: (novosItensEstoque: List<ItemEstoque>, comprasOriginais: List<ItemCompra>) -> Unit
 ) {
     val compartimentoPadrao = compartimentos.firstOrNull() ?: Compartimento.GELADEIRA
+    val listState = rememberLazyListState()
 
     var entradas by remember(itensComprados, compartimentos) {
         mutableStateOf(
@@ -144,7 +145,8 @@ fun ConfirmarCompraScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            state = listState,
         ) {
             itemsIndexed(entradas, key = { _, e -> e.compraOriginal.id }) { index, entrada ->
                 var menuComp by remember { mutableStateOf(false) }

@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -73,6 +74,8 @@ fun LeitorCodigoBarrasDialog(
         title = {
             Text(
                 text = "Escanear código de barras",
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
                 color = CoresApp.TextoPrincipal
             )
         },
@@ -94,8 +97,10 @@ fun LeitorCodigoBarrasDialog(
             } else {
                 Box(
                     modifier = Modifier
+                        .clipToBounds()
                         .fillMaxWidth()
                         .height(300.dp)
+
                 ) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),

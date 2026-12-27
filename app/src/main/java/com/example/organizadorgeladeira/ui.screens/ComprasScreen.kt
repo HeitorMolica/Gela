@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.DocumentScanner
 import com.example.organizadorgeladeira.ui.components.LeitorReciboDialog
 import com.example.organizadorgeladeira.util.ParserRecibo
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +54,8 @@ fun ComprasScreen(
     var itemEditando by remember { mutableStateOf<ItemCompra?>(null) }
     var mostrarSugestoes by remember { mutableStateOf(false) }
     var mostrarLeitorRecibo by remember { mutableStateOf(false) }
-
+    val listState = rememberLazyListState()
+    var scrollPendente by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     val context = LocalContext.current
     val listaOrdenada = remember(listaCompras) {
@@ -61,6 +63,12 @@ fun ComprasScreen(
     }
     val qtdComprados = listaCompras.count { it.comprado }
 
+    LaunchedEffect(listaOrdenada) {
+        scrollPendente?.let { (idx, offset) ->
+            listState.scrollToItem(idx, offset)
+            scrollPendente = null
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -249,6 +257,7 @@ fun ComprasScreen(
             )
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -283,13 +292,19 @@ fun ComprasScreen(
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { onAlternarComprado(item) }) {
+                                IconButton(
+                                    onClick = {
+                                        scrollPendente = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                                        onAlternarComprado(item)
+                                    }
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
                                         contentDescription = if (item.comprado) "Desmarcar comprado" else "Marcar como comprado",
                                         tint = if (item.comprado) CoresApp.SucessoTexto else CoresApp.TextoSecundario
                                     )
                                 }
+
                                 IconButton(onClick = { itemParaExcluir = item }) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,

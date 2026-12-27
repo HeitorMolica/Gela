@@ -22,13 +22,15 @@ import com.example.organizadorgeladeira.data.model.ItemEstoque
 import com.example.organizadorgeladeira.ui.theme.CoresApp
 import com.example.organizadorgeladeira.util.Formatadores
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppCozinha() {
     val context = LocalContext.current
     val dao = remember { AppDatabase.getDatabase(context).appDao() }
     val scope = rememberCoroutineScope()
-
+    val listState = rememberLazyListState()
     val compartimentosDb by dao.observarCompartimentos().collectAsState(initial = emptyList())
     val estoqueDb by dao.observarEstoque().collectAsState(initial = emptyList())
     val comprasDb by dao.observarCompras().collectAsState(initial = emptyList())
@@ -437,7 +439,6 @@ fun AppCozinha() {
             },
             onSalvarTudo = { novosItens, comprasOriginais ->
                 scope.launch {
-                    var ordemAtual = itensEstoque.size
                     val estoqueAtual = itensEstoque.toMutableList()
                     novosItens.forEach { novoItem ->
                         val loteIgual = encontrarLoteIgual(estoqueAtual, novoItem)
