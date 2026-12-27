@@ -6,15 +6,43 @@ import com.example.organizadorgeladeira.data.model.UnidadeMedida
 object ParserRecibo {
 
     private val palavrasIgnoradas = listOf(
-        "cnpj", "cpf", "ie:", "im:", "cupom fiscal", "nota fiscal", "nfce", "nf-e",
-        "danfe", "chave de acesso", "protocolo", "autorizacao", "autorização",
-        "subtotal", "sub-total", "valor total", "total r$", "total ", "desconto",
-        "acrescimo", "acréscimo", "troco", "dinheiro", "cartao", "cartão",
-        "credito", "crédito", "debito", "débito", "pix", "pagamento", "forma pag",
-        "tributos", "imposto", "ibpt", "operador", "caixa", "vendedor",
-        "cliente", "consumidor", "obrigado", "volte sempre", "documento auxiliar",
-        "consulte pela chave", "qrcode", "qr-code", "qtd. total", "itens"
+        // Endereço e localização
+        "rua ", "r. ", "av ", "av. ", "avenida", "alameda", "travessa", "rodovia",
+        "endereco", "endereço", "end.", "end:", "bairro", "centro", "municipio", "município",
+        "s/n", "s/n°", "s/nº", "s.n", "sn ", "cep", "cep:", "cep.",
+
+        // Dados da empresa / loja
+        "empresa", "supermercado", "mercado", "hipermercado", "atacadao", "atacadão",
+        "atacadista", "comercio", "comércio", "comercial", "varejista",
+        "ltda", "ltda.", "s/a", "s.a.", "eireli", "me ", "epp ",
+        "fone", "fone:", "tel ", "tel.", "tel:", "telefone", "contato", "atendimento", "sac ",
+
+        // Cliente / consumidor
+        "cliente", "consumidor", "nao identificado", "não identificado",
+        "cnpj", "cpf", "ie:", "ie ", "i.e.", "im:", "im ", "i.m.", "insc. est", "inscricao estadual", "inscrição estadual",
+
+        // Cabeçalho / rodapé do cupom
+        "comprovante", "cupom", "fiscal", "cupom fiscal", "nao fiscal", "não fiscal",
+        "nota fiscal", "nfce", "nfc-e", "nf-e", "danfe", "auxiliar", "documento",
+        "ccf", "ccf:", "coo", "coo:", "extrato", "adicional", "informacoes adicionais", "informações adicionais",
+        "venda", "data", "hora", "emissao", "emissão", "caixa", "operador", "vendedor",
+
+        // Cabeçalho da tabela de itens
+        "codigo", "código", "cod ", "cod.", "cod:", "descricao", "descrição", "desc.", "desc:",
+        "qtd", "qtde", "vl unit", "vl. unit", "vl total", "vl. total", "item ", "itens",
+
+        // Totais, descontos e pagamentos
+        "total", "subtotal", "sub-total", "valor total", "total r$", "pagar",
+        "desconto", "descontos", "desc ", "acrescimo", "acrécimo", "acréscimo",
+        "liquido", "líquido", "vl liq", "vl. liq", "bruto", "troco",
+        "dinheiro", "cartao", "cartão", "credito", "crédito", "debito", "débito", "pix", "pagamento",
+
+        // Impostos e leis
+        "imposto", "impostos", "taxa", "taxas", "tributo", "tributos", "trib.", "ibpt",
+        "isento", "isenta", "icms", "pis ", "pis:", "pis/", "cofins", "confins", "lei ", "lei nº", "lei n°",
+        "12.741", "12741", "federal", "estadual", "municipal"
     )
+
 
     private val regexPreco = Regex("""(r\$\s*)?\d{1,5}[.,]\d{2}\s*$""", RegexOption.IGNORE_CASE)
     private val regexCodigoInicio = Regex("""^\d{1,14}\s+""")
@@ -23,6 +51,8 @@ object ParserRecibo {
         RegexOption.IGNORE_CASE
     )
     private val regexMultiplicador = Regex("""\b(\d+)\s*[xX]\b""")
+
+
 
     fun extrairItens(textoBruto: String): List<ItemCompra> {
         val linhas = textoBruto
@@ -39,6 +69,10 @@ object ParserRecibo {
 
             // 1. Ignora cabeçalhos, rodapés e linhas que não são produtos
             if (palavrasIgnoradas.any { lower.contains(it) }) continue
+            // Ignora linhas sem letras ou com menos de 3 letras no total (ex.: "123456", "001 7891000 R$")
+            val totalLetras = linhaOriginal.count { it.isLetter() }
+            if (totalLetras < 3) continue
+
             if (linhaOriginal.none { it.isLetter() }) continue
 
             var linha = linhaOriginal
